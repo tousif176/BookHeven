@@ -1,80 +1,130 @@
 # BookHaven — Online Bookstore
 
-BookHaven is a responsive online bookstore built with **React + TypeScript + Vite** and **FastAPI**.
+BookHaven is a responsive online bookstore built with **React, TypeScript, and Vite** on the frontend and **FastAPI** on the backend. It includes a customer storefront, account registration and login, a shopping cart, checkout, and an admin dashboard for managing the book catalogue.
 
 ## Features
-### Customer storefront
-- Browse books, search by title/author/category, filter and sort
-- Shopping bag with quantity controls
-- Customer registration and sign-in
-- Checkout and order confirmation (demo checkout; no payment gateway)
 
-### Admin
-- Separate admin sign-in and protected dashboard
-- Store statistics: books, registered customers, orders and low-stock items
-- Add, edit and delete books
-- View recent customer orders
+### Customer website
+- Browse the book catalogue.
+- Search by book title, author, or category.
+- Filter books by category.
+- Sort by featured, rating, and price.
+- Add books to a shopping bag and change quantities.
+- Register a customer account and sign in.
+- Submit an order through the demo checkout.
 
-## Local setup
+### Admin dashboard
+- Admin-only sign-in and protected management endpoints.
+- View store statistics: total books, customers, orders, and low-stock books.
+- Add new books.
+- Edit existing book details.
+- Delete books from the catalogue.
+- View recent customer orders.
 
-### Backend (terminal 1)
-```bash
-cd backend
-python -m venv .venv
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
-# macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-fastapi dev main.py
+## Technology stack
+
+| Part | Technology |
+|---|---|
+| Frontend | React, TypeScript, Vite, CSS |
+| Backend | Python, FastAPI |
+| Database | SQLite for local development; PostgreSQL supported |
+| ORM | SQLAlchemy |
+| Authentication | Signed bearer tokens and salted PBKDF2-HMAC-SHA256 password hashes |
+
+## Project structure
+
+```text
+bookhaven/
+├── backend/
+│   ├── main.py
+│   └── requirements.txt
+├── frontend/
+│   ├── src/
+│   │   ├── App.tsx
+│   │   └── style.css
+│   ├── index.html
+│   ├── package.json
+│   ├── tsconfig.json
+│   └── vite.config.ts
+├── pyproject.toml
+└── README.md
 ```
-API docs: http://localhost:8000/docs
 
-### Frontend (terminal 2)
+## Requirements
+
+- Python 3.10 or newer
+- Node.js and npm
+- A web browser
+
+
+
+## Default admin account
+
+On first startup, the backend creates an administrator account if the configured admin email does not already exist.
+
+| Setting | Default |
+|---|---|
+| Email | `admin@bookhaven.com` |
+| Password | `Admin123!` |
+
+Use these credentials to sign in and open the Admin Dashboard.
+
+**Security warning:** Change the default admin password and secret key before deploying publicly. Configure these backend environment variables:
+
 ```bash
-cd frontend
-npm install
-npm run dev
+ADMIN_EMAIL=your-admin@example.com
+ADMIN_PASSWORD=use-a-strong-password
+SECRET_KEY=replace-with-a-long-random-secret
 ```
-Open http://localhost:5173
 
-## Default admin login
-The backend creates an initial admin account on startup if it does not exist:
+These default values are for local development only.
 
-- Email: `admin@bookhaven.com`
-- Password: `Admin123!`
+## Database configuration
 
-Change these before deployment using environment variables:
-- `ADMIN_EMAIL`
-- `ADMIN_PASSWORD`
-- `SECRET_KEY`
+The project uses SQLite by default and creates `backend/bookstore.db` when the backend starts.
 
-For production, set a long, random `SECRET_KEY`. Do not use the defaults in a public deployment.
+To use PostgreSQL, configure `DATABASE_URL`, for example:
 
-## Database
-Local development uses SQLite by default (`backend/bookstore.db`). For Vercel/production, configure hosted PostgreSQL and set `DATABASE_URL`, for example:
-`postgresql+psycopg://USER:PASSWORD@HOST:5432/DATABASE`
+```bash
+DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:5432/DATABASE
+```
 
-The local SQLite file is not durable storage on serverless hosting. Use a managed PostgreSQL database in production.
+Use a managed PostgreSQL database for production hosting. A local SQLite file is not suitable for persistent storage on most serverless deployments.
 
-## Deploy to Vercel
-1. Push the project to GitHub.
-2. Import it at https://vercel.com/new and keep root directory `./`.
-3. Configure `DATABASE_URL`, `SECRET_KEY`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in Vercel Environment Variables.
-4. Deploy.
+## Main API endpoints
 
-## API endpoints
-- `POST /api/auth/register`
-- `POST /api/auth/login`
-- `GET /api/auth/me`
-- `GET /api/books`
-- `GET /api/categories`
-- `POST /api/admin/books` (admin)
-- `PUT /api/admin/books/{book_id}` (admin)
-- `DELETE /api/admin/books/{book_id}` (admin)
-- `GET /api/admin/stats` (admin)
-- `GET /api/admin/orders` (admin)
-- `POST /api/orders`
-- `GET /api/orders/{order_id}`
+| Method | Endpoint | Purpose | Access |
+|---|---|---|---|
+| `POST` | `/api/auth/register` | Register a customer | Public |
+| `POST` | `/api/auth/login` | Sign in | Public |
+| `GET` | `/api/auth/me` | Get the signed-in user | Authenticated |
+| `GET` | `/api/books` | List/search/filter/sort books | Public |
+| `GET` | `/api/categories` | List book categories | Public |
+| `POST` | `/api/admin/books` | Add a book | Admin |
+| `PUT` | `/api/admin/books/{book_id}` | Update a book | Admin |
+| `DELETE` | `/api/admin/books/{book_id}` | Delete a book | Admin |
+| `GET` | `/api/admin/stats` | Get dashboard statistics | Admin |
+| `GET` | `/api/admin/orders` | View recent orders | Admin |
+| `POST` | `/api/orders` | Place an order | Public |
+| `GET` | `/api/orders/{order_id}` | Get order details | Public |
 
-## Security and scope
-Passwords are stored as salted PBKDF2-HMAC-SHA256 hashes. Admin book-management endpoints require a signed bearer token and admin role. This is a starter project; add HTTPS, rate limiting, email verification/password reset, payment processing and production security review before accepting real customer payments.
+## Checkout note
+
+Checkout currently records an order and reduces the available stock. It is a demonstration checkout flow and **does not collect payments or connect to a payment gateway**.
+
+## Deployment notes
+
+Before production deployment:
+
+1. Configure a hosted PostgreSQL database.
+2. Set `DATABASE_URL`, `SECRET_KEY`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in the hosting provider's environment settings.
+3. Configure the frontend API proxy/base URL for the deployed backend if frontend and backend use different domains.
+4. Restrict CORS to the actual frontend domain instead of allowing all origins.
+5. Use HTTPS and review authentication, rate limiting, validation, backups, and logging.
+6. Add a payment provider before accepting real payments.
+
+## Current project scope
+
+BookHaven is an online bookstore starter project with customer shopping features and basic admin catalogue management. It is not a full enterprise inventory, accounting, shipping, or payment platform.
+
+
